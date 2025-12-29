@@ -1,91 +1,113 @@
 # TypeScript Refactor Agent - VS Code Extension
 
-An AI-powered VS Code extension that safely refactors TypeScript codebases with human-in-the-loop approval. Demonstrates agentic workflows, tool use, and safety-first design principles.
+An intelligent AI-powered VS Code extension that deeply understands large TypeScript codebases, detects bugs, suggests refactorings, and applies changes safely with human approval. Goes far beyond basic code completion by using semantic indexing, RAG, static analysis, and multi-agent orchestration.
+
+## Table of Contents
+
+1. [Project Overview](#project-overview)
+2. [Architecture](#architecture)
+3. [Core Components](#core-components)
+4. [Project Structure](#project-structure)
+5. [Development Phases](#development-phases)
+6. [Installation & Setup](#installation--setup)
+7. [Testing Strategy](#testing-strategy)
+8. [Demo Scenarios](#demo-scenarios)
+9. [Deployment](#deployment)
+10. [Success Criteria](#success-criteria)
 
 ## Project Overview
 
-**Goal**: Build a VS Code extension that understands large TypeScript repos, proposes scoped code changes, validates them with tests, and requires human approval before applying diffs.
+**Goal**: Build a production-grade VS Code extension that acts as an intelligent coding partner - understanding your entire codebase, learning your patterns, detecting bugs, and suggesting improvements that actually make sense for YOUR specific project.
 
-**Interface**: VS Code Extension with Webview UI (React-based panel inside VS Code)
+**Interface**: VS Code Extension with sidebar panel (like GitHub Copilot)
 
-**Use Case**: Developer opens VS Code → Opens a TypeScript project → Opens command palette → Runs "TS Refactor: Start Agent" → Panel opens → Types task "Add error handling to all API calls" → Agent shows diffs in panel → Runs tests → Developer clicks approve → Changes applied to workspace files.
+**Key Differentiators**:
 
-**Why Extension over Web App**: Direct access to workspace files, integrated into developer workflow, no clunky file imports, uses VS Code's native diff viewer, feels like a real developer tool.
+- 🧠 **Semantic understanding** via RAG (not just keyword search)
+- 🎯 **Learns your patterns** from existing code
+- 🐛 **Proactive bug detection** using static analysis
+- 📊 **Impact analysis** shows risk before applying changes
+- 🧪 **Auto-generates tests** for proposed changes
+- 🔍 **Explains reasoning** in detail
+- 🔗 **Suggests related changes** (thinks holistically)
+
+**Use Case**: Developer opens sidebar → Types "Add error handling to API calls" → Agent uses RAG to find relevant code → Learns existing error patterns → Proposes changes matching your style → Shows impact analysis → Generates tests → Developer approves → Changes applied.
 
 ## Tech Stack
 
+### Core
+
 - **Extension Host**: VS Code Extension API (TypeScript)
 - **UI**: React + TypeScript + Tailwind CSS (in Webview)
-- **Bundler**: esbuild or webpack (for webview)
 - **AI**: Anthropic Claude API (Sonnet 4.5) with tool use
-- **Code Analysis**: TypeScript Compiler API
-- **Testing**: Docker for sandboxed test execution
-- **Storage**: VS Code workspace state + file system
+- **Bundler**: esbuild (fast builds)
+
+### Advanced Features
+
+- **Vector Search**: hnswlib-node (local, fast, no external DB)
+- **Static Analysis**: ESLint + @typescript-eslint + eslint-plugin-security
+- **Code Analysis**: TypeScript Compiler API + ts-morph
+- **Bug Detection**: Custom analyzers + ESLint
+- **Metrics**: complexity-report, jscpd (duplication detection)
+- **Graph Analysis**: graphlib (dependency graphs, call graphs)
+- **Testing**: Docker for sandboxed execution
 
 ## Architecture
 
 ```
-┌─────────────────────────────────────┐
-│        VS Code Window               │
-│  ┌───────────────────────────────┐  │
-│  │   Webview Panel (React UI)    │  │
-│  │  - Task input                 │  │
-│  │  - Plan viewer                │  │
-│  │  - Diff viewer                │  │
-│  │  - Approval buttons           │  │
-│  └──────────┬────────────────────┘  │
-│             │ postMessage            │
-│  ┌──────────▼────────────────────┐  │
-│  │   Extension Host (Node.js)    │  │
-│  │  - Command handlers           │  │
-│  │  - Message router             │  │
-│  │  - Workspace file access      │  │
-│  └──────────┬────────────────────┘  │
-└─────────────┼────────────────────────┘
-              │
-     ┌────────┴─────────┬──────────┬─────────┐
-     │                  │          │         │
-┌────▼─────┐  ┌────────▼───┐  ┌───▼──────┐ ┌──▼──────┐
-│ Indexer  │  │ Agent Loop │  │Validator │ │ Applier │
-│ Engine   │  │ (Claude)   │  │ (Docker) │ │         │
-└──────────┘  └────────────┘  └──────────┘ └─────────┘
+┌─────────────────────────────────────────────────────────┐
+│              VS Code Extension                          │
+│  ┌──────────────┐  ┌──────────────────────────────────┐│
+│  │              │  │   Sidebar Panel (React UI)       ││
+│  │  Your Code   │  │  - Task Input                    ││
+│  │  Files       │  │  - Analysis Results              ││
+│  │              │  │  - Diffs with Impact             ││
+│  │              │  │  - Auto-generated Tests          ││
+│  │              │  │  - Approve/Reject                ││
+│  └──────────────┘  └─────────────┬────────────────────┘│
+│                                   │ postMessage         │
+│  ┌────────────────────────────────▼────────────────────┐│
+│  │         Extension Host (Message Handler)            ││
+│  └────────────────────────────────┬────────────────────┘│
+└───────────────────────────────────┼──────────────────────┘
+                                    │
+        ┌───────────────────────────┼───────────────────┐
+        │                           │                   │
+┌───────▼────────┐   ┌──────────────▼─────┐  ┌─────────▼─────────┐
+│ Semantic Index │   │   Agent System     │  │  Analysis Engine  │
+│  - RAG Store   │   │  - Orchestrator    │  │  - Bug Detector   │
+│  - Call Graph  │   │  - Analyst Agent   │  │  - Performance    │
+│  - Type Graph  │   │  - Refactor Agent  │  │  - Security       │
+│  - Patterns    │   │  - Security Agent  │  │  - Complexity     │
+└────────────────┘   └────────────────────┘  └───────────────────┘
 ```
 
 ## Core Components
 
 ### 1. Extension Host (`src/extension/`)
 
-**Purpose**: VS Code extension entry point, handles commands, manages webview, accesses workspace files.
+**Purpose**: VS Code integration, workspace access, message routing.
 
-**Key Files**:
-
-- `extension.ts` - Main extension activation and command registration
-- `webviewProvider.ts` - Creates and manages the webview panel
-- `messageHandler.ts` - Routes messages between webview and backend
-- `workspaceManager.ts` - Reads/writes workspace files
-
-**Extension Activation**:
+#### extension.ts - Main Entry Point
 
 ```typescript
-// src/extension/extension.ts
 import * as vscode from "vscode";
 import { WebviewProvider } from "./webviewProvider";
+import { WorkspaceIndexer } from "../core/indexer/workspaceIndexer";
 
 export function activate(context: vscode.ExtensionContext) {
-  console.log("TS Refactor Agent is now active");
+  console.log("TS Refactor Agent activated");
 
-  // Register webview provider
-  const provider = new WebviewProvider(context.extensionUri);
+  const indexer = new WorkspaceIndexer(context);
+  const provider = new WebviewProvider(context.extensionUri, indexer);
 
-  // Register command to open the agent panel
-  const openCommand = vscode.commands.registerCommand(
-    "ts-refactor-agent.start",
-    () => {
-      provider.createOrShow(context.extensionUri);
-    }
+  // Register sidebar view
+  const sidebarProvider = vscode.window.registerWebviewViewProvider(
+    "tsRefactorAgent.sidebar",
+    provider
   );
 
-  // Register command to index current workspace
+  // Command: Index workspace
   const indexCommand = vscode.commands.registerCommand(
     "ts-refactor-agent.indexWorkspace",
     async () => {
@@ -94,1003 +116,633 @@ export function activate(context: vscode.ExtensionContext) {
         vscode.window.showErrorMessage("No workspace folder open");
         return;
       }
-      await provider.indexWorkspace(workspaceFolder.uri.fsPath);
+
+      await vscode.window.withProgress(
+        {
+          location: vscode.ProgressLocation.Notification,
+          title: "Indexing codebase...",
+          cancellable: false,
+        },
+        async (progress) => {
+          await indexer.indexWorkspace(workspaceFolder.uri.fsPath, progress);
+        }
+      );
+
+      vscode.window.showInformationMessage("Codebase indexed!");
     }
   );
 
-  context.subscriptions.push(openCommand, indexCommand);
+  // Watch file changes for incremental updates
+  const watcher = vscode.workspace.createFileSystemWatcher("**/*.{ts,tsx}");
+  watcher.onDidChange((uri) => indexer.updateFile(uri.fsPath));
+  watcher.onDidCreate((uri) => indexer.addFile(uri.fsPath));
+  watcher.onDidDelete((uri) => indexer.removeFile(uri.fsPath));
+
+  context.subscriptions.push(sidebarProvider, indexCommand, watcher);
 }
 
 export function deactivate() {}
 ```
 
-**Webview Provider**:
+#### webviewProvider.ts - Sidebar Management
 
 ```typescript
-// src/extension/webviewProvider.ts
 import * as vscode from "vscode";
 import { MessageHandler } from "./messageHandler";
 
-export class WebviewProvider {
-  private panel: vscode.WebviewPanel | undefined;
+export class WebviewProvider implements vscode.WebviewViewProvider {
+  private view?: vscode.WebviewView;
   private messageHandler: MessageHandler;
 
-  constructor(private readonly extensionUri: vscode.Uri) {
-    this.messageHandler = new MessageHandler();
+  constructor(
+    private readonly extensionUri: vscode.Uri,
+    private readonly indexer: any
+  ) {
+    this.messageHandler = new MessageHandler(indexer);
   }
 
-  public createOrShow(extensionUri: vscode.Uri) {
-    const column = vscode.window.activeTextEditor?.viewColumn;
+  public resolveWebviewView(
+    webviewView: vscode.WebviewView,
+    context: vscode.WebviewViewResolveContext,
+    token: vscode.CancellationToken
+  ) {
+    this.view = webviewView;
+    webviewView.webview.options = {
+      enableScripts: true,
+      localResourceRoots: [this.extensionUri],
+    };
+    webviewView.webview.html = this.getHtmlForWebview(webviewView.webview);
 
-    // If panel exists, reveal it
-    if (this.panel) {
-      this.panel.reveal(column);
-      return;
-    }
-
-    // Create new panel
-    this.panel = vscode.window.createWebviewPanel(
-      "tsRefactorAgent",
-      "TS Refactor Agent",
-      column || vscode.ViewColumn.One,
-      {
-        enableScripts: true,
-        retainContextWhenHidden: true,
-        localResourceRoots: [
-          vscode.Uri.joinPath(extensionUri, "out"),
-          vscode.Uri.joinPath(extensionUri, "webview-ui/build"),
-        ],
-      }
-    );
-
-    this.panel.webview.html = this.getWebviewContent(
-      this.panel.webview,
-      extensionUri
-    );
-
-    // Handle messages from webview
-    this.panel.webview.onDidReceiveMessage(async (message) => {
+    webviewView.webview.onDidReceiveMessage(async (message) => {
       const response = await this.messageHandler.handle(message);
-      this.panel?.webview.postMessage(response);
-    });
-
-    // Clean up when panel is closed
-    this.panel.onDidDispose(() => {
-      this.panel = undefined;
+      webviewView.webview.postMessage(response);
     });
   }
 
-  public async indexWorkspace(workspacePath: string) {
-    // Send message to webview that indexing started
-    this.panel?.webview.postMessage({
-      type: "indexing-started",
-      path: workspacePath,
-    });
-
-    // Trigger actual indexing (handled by messageHandler)
-    await this.messageHandler.handle({
-      command: "index",
-      repoPath: workspacePath,
-    });
-  }
-
-  private getWebviewContent(
-    webview: vscode.Webview,
-    extensionUri: vscode.Uri
-  ): string {
+  private getHtmlForWebview(webview: vscode.Webview): string {
     const scriptUri = webview.asWebviewUri(
-      vscode.Uri.joinPath(extensionUri, "out", "webview.js")
+      vscode.Uri.joinPath(this.extensionUri, "out", "webview.js")
     );
-    const styleUri = webview.asWebviewUri(
-      vscode.Uri.joinPath(extensionUri, "out", "webview.css")
-    );
-
     return `<!DOCTYPE html>
-    <html lang="en">
-    <head>
-      <meta charset="UTF-8">
-      <meta name="viewport" content="width=device-width, initial-scale=1.0">
-      <link href="${styleUri}" rel="stylesheet">
-      <title>TS Refactor Agent</title>
-    </head>
-    <body>
-      <div id="root"></div>
-      <script src="${scriptUri}"></script>
-    </body>
+    <html><head><meta charset="UTF-8"></head>
+    <body><div id="root"></div><script src="${scriptUri}"></script></body>
     </html>`;
   }
 }
 ```
 
-**Message Handler**:
+#### messageHandler.ts - Message Routing
 
 ```typescript
-// src/extension/messageHandler.ts
-import { Indexer } from "../core/indexer/indexer";
-import { AgentExecutor } from "../core/agent/executor";
-import { Validator } from "../core/validator/validator";
-import { Applier } from "../core/applier/applier";
-
-export interface Message {
-  command: string;
-  [key: string]: any;
-}
+import { AgentOrchestrator } from "../core/agent/orchestrator";
+import { BugDetector } from "../core/analysis/bugDetector";
 
 export class MessageHandler {
-  private indexer: Indexer;
-  private agent: AgentExecutor;
-  private validator: Validator;
-  private applier: Applier;
+  private orchestrator: AgentOrchestrator;
+  private bugDetector: BugDetector;
 
-  constructor() {
-    this.indexer = new Indexer();
-    this.agent = new AgentExecutor();
-    this.validator = new Validator();
-    this.applier = new Applier();
+  constructor(private indexer: any) {
+    this.orchestrator = new AgentOrchestrator(indexer);
+    this.bugDetector = new BugDetector();
   }
 
-  async handle(message: Message): Promise<any> {
+  async handle(message: any): Promise<any> {
     switch (message.command) {
-      case "index":
-        return await this.handleIndex(message.repoPath);
-
       case "executeTask":
-        return await this.handleTask(message.task, message.repoPath);
-
-      case "validate":
-        return await this.handleValidate(message.planId);
-
-      case "apply":
-        return await this.handleApply(message.planId);
-
+        return await this.orchestrator.executeTask(message.task);
+      case "detectBugs":
+        return await this.bugDetector.scanWorkspace();
+      case "validateChanges":
+        return await this.orchestrator.validate(message.planId);
+      case "applyChanges":
+        return await this.orchestrator.apply(message.planId);
       default:
         return { error: "Unknown command" };
     }
   }
-
-  private async handleIndex(repoPath: string) {
-    try {
-      const index = await this.indexer.indexDirectory(repoPath);
-      return {
-        type: "index-complete",
-        symbolCount: index.symbols.size,
-        fileCount: index.files.size,
-      };
-    } catch (error) {
-      return { type: "error", message: error.message };
-    }
-  }
-
-  private async handleTask(task: string, repoPath: string) {
-    try {
-      const plan = await this.agent.executeTask(task, repoPath);
-      return {
-        type: "plan-ready",
-        plan,
-      };
-    } catch (error) {
-      return { type: "error", message: error.message };
-    }
-  }
-
-  private async handleValidate(planId: string) {
-    try {
-      const results = await this.validator.validate(planId);
-      return {
-        type: "validation-complete",
-        results,
-      };
-    } catch (error) {
-      return { type: "error", message: error.message };
-    }
-  }
-
-  private async handleApply(planId: string) {
-    try {
-      await this.applier.apply(planId);
-      return {
-        type: "apply-complete",
-      };
-    } catch (error) {
-      return { type: "error", message: error.message };
-    }
-  }
 }
 ```
 
-### 2. Core Logic (`src/core/`)
+### 2. Semantic Indexing (`src/core/indexer/`)
 
-**Purpose**: Reusable business logic for indexing, agent execution, validation, and applying changes. These modules don't know about VS Code - they work with file paths and data structures.
+**Purpose**: Build deep understanding of codebase - call graphs, type relationships, patterns.
 
-#### Indexer (`src/core/indexer/`)
-
-**Key Files**:
-
-- `parser.ts` - Parse TypeScript files using TS Compiler API
-- `indexer.ts` - Build searchable index of symbols
-- `searcher.ts` - Query interface for the agent
-
-**Data Structures**:
+#### types.ts - Core Data Structures
 
 ```typescript
-// src/core/indexer/types.ts
-export interface CodeIndex {
+export interface SemanticIndex {
   files: Map<string, FileInfo>;
   symbols: Map<string, SymbolInfo>;
-  callGraph: Map<string, string[]>;
+  callGraph: CallGraph;
+  typeGraph: TypeGraph;
+  patterns: DetectedPattern[];
+  antiPatterns: AntiPattern[];
+  conventions: CodebaseConventions;
 }
 
-export interface FileInfo {
-  path: string;
-  symbols: SymbolInfo[];
-  imports: string[];
-  exports: string[];
+export interface CallGraph {
+  nodes: Map<string, FunctionNode>;
+  edges: CallEdge[];
+  cycles: string[][];
 }
 
-export interface SymbolInfo {
-  name: string;
-  kind: "function" | "class" | "interface" | "type" | "variable";
-  location: Location;
-  signature?: string;
-  references: Location[];
+export interface DetectedPattern {
+  type: "singleton" | "factory" | "repository" | "observer";
+  location: string;
+  confidence: number;
+  description: string;
 }
 
-export interface Location {
-  file: string;
-  line: number;
-  character: number;
-}
-```
-
-**Parser Implementation**:
-
-```typescript
-// src/core/indexer/parser.ts
-import * as ts from "typescript";
-import * as fs from "fs";
-
-export class TypeScriptParser {
-  parseFile(filePath: string): FileInfo {
-    const sourceCode = fs.readFileSync(filePath, "utf-8");
-    const sourceFile = ts.createSourceFile(
-      filePath,
-      sourceCode,
-      ts.ScriptTarget.Latest,
-      true
-    );
-
-    const symbols: SymbolInfo[] = [];
-    const imports: string[] = [];
-    const exports: string[] = [];
-
-    const visit = (node: ts.Node) => {
-      // Extract function declarations
-      if (ts.isFunctionDeclaration(node) && node.name) {
-        const { line, character } = sourceFile.getLineAndCharacterOfPosition(
-          node.getStart()
-        );
-        symbols.push({
-          name: node.name.getText(sourceFile),
-          kind: "function",
-          location: { file: filePath, line, character },
-          signature: node.getText(sourceFile).split("{")[0].trim(),
-          references: [],
-        });
-      }
-
-      // Extract class declarations
-      if (ts.isClassDeclaration(node) && node.name) {
-        const { line, character } = sourceFile.getLineAndCharacterOfPosition(
-          node.getStart()
-        );
-        symbols.push({
-          name: node.name.getText(sourceFile),
-          kind: "class",
-          location: { file: filePath, line, character },
-          references: [],
-        });
-      }
-
-      // Extract imports
-      if (ts.isImportDeclaration(node)) {
-        const moduleSpecifier = node.moduleSpecifier;
-        if (ts.isStringLiteral(moduleSpecifier)) {
-          imports.push(moduleSpecifier.text);
-        }
-      }
-
-      ts.forEachChild(node, visit);
-    };
-
-    visit(sourceFile);
-
-    return { path: filePath, symbols, imports, exports };
-  }
+export interface CodebaseConventions {
+  errorHandling: "try-catch" | "result-type" | "error-first-callback";
+  logging: { library: string; pattern: string };
+  testing: { framework: string; style: string };
+  architecture: string;
 }
 ```
 
-**Indexer Implementation**:
+#### semanticParser.ts - Deep Code Parsing
 
 ```typescript
-// src/core/indexer/indexer.ts
-import * as path from "path";
-import * as fs from "fs";
-import { TypeScriptParser } from "./parser";
-import { CodeIndex, FileInfo } from "./types";
+import { Project, SourceFile, SyntaxKind } from "ts-morph";
 
-export class Indexer {
-  private parser: TypeScriptParser;
-  private index: CodeIndex;
+export class SemanticParser {
+  private project: Project;
 
-  constructor() {
-    this.parser = new TypeScriptParser();
-    this.index = {
-      files: new Map(),
-      symbols: new Map(),
-      callGraph: new Map(),
-    };
+  constructor(tsConfigPath: string) {
+    this.project = new Project({ tsConfigFilePath: tsConfigPath });
   }
 
-  async indexDirectory(dirPath: string): Promise<CodeIndex> {
-    this.index = {
-      files: new Map(),
-      symbols: new Map(),
-      callGraph: new Map(),
-    };
+  async parseWorkspace(workspaceRoot: string): Promise<SemanticIndex> {
+    const index = this.createEmptyIndex();
+    this.project.addSourceFilesAtPaths(`${workspaceRoot}/**/*.{ts,tsx}`);
 
-    await this.walkDirectory(dirPath);
-    return this.index;
+    for (const sourceFile of this.project.getSourceFiles()) {
+      this.parseFile(sourceFile, index);
+    }
+
+    return index;
   }
 
-  private async walkDirectory(dirPath: string) {
-    const entries = fs.readdirSync(dirPath, { withFileTypes: true });
+  private parseFile(sourceFile: SourceFile, index: SemanticIndex) {
+    // Extract functions and build call graph
+    for (const func of sourceFile.getFunctions()) {
+      this.analyzeFunction(func, index);
+    }
 
-    for (const entry of entries) {
-      const fullPath = path.join(dirPath, entry.name);
-
-      // Skip node_modules and hidden directories
-      if (entry.name === "node_modules" || entry.name.startsWith(".")) {
-        continue;
-      }
-
-      if (entry.isDirectory()) {
-        await this.walkDirectory(fullPath);
-      } else if (entry.name.endsWith(".ts") || entry.name.endsWith(".tsx")) {
-        const fileInfo = this.parser.parseFile(fullPath);
-        this.index.files.set(fullPath, fileInfo);
-
-        // Add symbols to index
-        fileInfo.symbols.forEach((symbol) => {
-          const key = `${symbol.name}:${symbol.kind}`;
-          this.index.symbols.set(key, symbol);
-        });
-      }
+    // Detect patterns in classes
+    for (const cls of sourceFile.getClasses()) {
+      this.detectClassPatterns(cls, index);
     }
   }
 
-  getIndex(): CodeIndex {
-    return this.index;
-  }
-}
-```
+  private analyzeFunction(func: any, index: SemanticIndex) {
+    const name = func.getName();
+    const body = func.getBody();
+    if (!body) return;
 
-#### Agent (`src/core/agent/`)
-
-**Key Files**:
-
-- `executor.ts` - Main agent loop using Claude API
-- `tools.ts` - Tool definitions for Claude
-- `toolExecutor.ts` - Executes tools and returns results
-
-**Tool Definitions**:
-
-```typescript
-// src/core/agent/tools.ts
-import Anthropic from "@anthropic-ai/sdk";
-
-export const tools: Anthropic.Tool[] = [
-  {
-    name: "search_codebase",
-    description:
-      "Search the indexed codebase for functions, classes, types, or variables by name",
-    input_schema: {
-      type: "object",
-      properties: {
-        query: {
-          type: "string",
-          description:
-            'The name to search for (e.g., "getUserData", "UserService")',
+    // Find all function calls for call graph
+    const callExpressions = body.getDescendantsOfKind(
+      SyntaxKind.CallExpression
+    );
+    for (const call of callExpressions) {
+      const callee = call.getExpression().getText();
+      index.callGraph.edges.push({
+        from: name,
+        to: callee,
+        location: {
+          file: func.getSourceFile().getFilePath(),
+          line: call.getStartLineNumber(),
         },
-        kind: {
-          type: "string",
-          enum: ["function", "class", "interface", "type", "variable", "all"],
-          description: "The kind of symbol to search for",
-        },
-      },
-      required: ["query"],
-    },
-  },
-  {
-    name: "read_file",
-    description: "Read the complete contents of a source file",
-    input_schema: {
-      type: "object",
-      properties: {
-        path: {
-          type: "string",
-          description: "Absolute or relative path to the file from repo root",
-        },
-      },
-      required: ["path"],
-    },
-  },
-  {
-    name: "get_symbol_references",
-    description:
-      "Find all locations where a symbol (function, class, etc.) is referenced",
-    input_schema: {
-      type: "object",
-      properties: {
-        symbolName: {
-          type: "string",
-          description: "Name of the symbol to find references for",
-        },
-      },
-      required: ["symbolName"],
-    },
-  },
-  {
-    name: "propose_change",
-    description:
-      "Propose a code change to a specific file. This will be shown to the user for approval.",
-    input_schema: {
-      type: "object",
-      properties: {
-        file: {
-          type: "string",
-          description: "Path to the file to modify",
-        },
-        original: {
-          type: "string",
-          description:
-            "The exact original code snippet to replace (must match exactly)",
-        },
-        modified: {
-          type: "string",
-          description: "The new code to replace it with",
-        },
-        reasoning: {
-          type: "string",
-          description:
-            "Detailed explanation of why this change is needed and what it does",
-        },
-      },
-      required: ["file", "original", "modified", "reasoning"],
-    },
-  },
-];
-```
+      });
+    }
 
-**Agent Executor**:
-
-```typescript
-// src/core/agent/executor.ts
-import Anthropic from "@anthropic-ai/sdk";
-import { tools } from "./tools";
-import { ToolExecutor } from "./toolExecutor";
-import { Indexer } from "../indexer/indexer";
-
-export interface Plan {
-  id: string;
-  steps: string[];
-  changes: ProposedChange[];
-  status: "pending" | "validated" | "applied";
-}
-
-export interface ProposedChange {
-  file: string;
-  original: string;
-  modified: string;
-  reasoning: string;
-}
-
-export class AgentExecutor {
-  private client: Anthropic;
-  private toolExecutor: ToolExecutor;
-  private indexer: Indexer;
-
-  constructor() {
-    this.client = new Anthropic({
-      apiKey: process.env.ANTHROPIC_API_KEY,
-    });
-    this.toolExecutor = new ToolExecutor();
-    this.indexer = new Indexer();
+    // Calculate complexity
+    const complexity = this.calculateComplexity(body);
+    if (complexity > 10) {
+      index.antiPatterns.push({
+        type: "long-method",
+        location: `${func
+          .getSourceFile()
+          .getFilePath()}:${func.getStartLineNumber()}`,
+        severity: complexity > 20 ? "high" : "medium",
+        suggestion: `Function has complexity ${complexity}. Consider refactoring.`,
+      });
+    }
   }
 
-  async executeTask(task: string, repoPath: string): Promise<Plan> {
-    // Index the repo first
-    const index = await this.indexer.indexDirectory(repoPath);
-    this.toolExecutor.setIndex(index);
-    this.toolExecutor.setRepoPath(repoPath);
+  private detectClassPatterns(cls: any, index: SemanticIndex) {
+    const name = cls.getName();
+    const methods = cls.getMethods();
 
-    const messages: Anthropic.MessageParam[] = [
-      {
-        role: "user",
-        content: `You are a coding agent helping refactor a TypeScript codebase.
+    // Detect Singleton
+    const getInstance = methods.find((m) => m.getName() === "getInstance");
+    const constructor = cls.getConstructors()[0];
+    if (getInstance && constructor?.hasModifier(SyntaxKind.PrivateKeyword)) {
+      index.patterns.push({
+        type: "singleton",
+        location: `${cls
+          .getSourceFile()
+          .getFilePath()}:${cls.getStartLineNumber()}`,
+        confidence: 0.9,
+        description: `Class ${name} implements Singleton pattern`,
+      });
+    }
 
-Codebase location: ${repoPath}
-Task: ${task}
+    // Detect God Class anti-pattern
+    if (methods.length > 20) {
+      index.antiPatterns.push({
+        type: "god-class",
+        location: `${cls
+          .getSourceFile()
+          .getFilePath()}:${cls.getStartLineNumber()}`,
+        severity: "high",
+        suggestion: `Class has ${methods.length} methods. Split into smaller classes.`,
+      });
+    }
+  }
 
-Please:
-1. Use search_codebase to find relevant code
-2. Use read_file to examine files in detail
-3. Use propose_change to suggest modifications
-4. Explain your reasoning for each change
-
-Work step-by-step and propose all necessary changes.`,
-      },
+  private calculateComplexity(node: any): number {
+    let complexity = 1;
+    const controlFlow = [
+      SyntaxKind.IfStatement,
+      SyntaxKind.ForStatement,
+      SyntaxKind.WhileStatement,
+      SyntaxKind.CaseClause,
     ];
-
-    const changes: ProposedChange[] = [];
-    let continueLoop = true;
-
-    while (continueLoop) {
-      const response = await this.client.messages.create({
-        model: "claude-sonnet-4-20250514",
-        max_tokens: 4096,
-        tools: tools,
-        messages: messages,
-      });
-
-      // Add assistant response to messages
-      messages.push({
-        role: "assistant",
-        content: response.content,
-      });
-
-      // Check if we need to execute tools
-      const toolUseBlocks = response.content.filter(
-        (block): block is Anthropic.ToolUseBlock => block.type === "tool_use"
-      );
-
-      if (toolUseBlocks.length === 0) {
-        // No more tools to execute, we're done
-        continueLoop = false;
-        break;
-      }
-
-      // Execute all tools
-      const toolResults: Anthropic.ToolResultBlockParam[] = [];
-
-      for (const toolUse of toolUseBlocks) {
-        const result = await this.toolExecutor.execute(
-          toolUse.name,
-          toolUse.input
-        );
-
-        // If it's a propose_change, save it
-        if (toolUse.name === "propose_change") {
-          changes.push(toolUse.input as ProposedChange);
-        }
-
-        toolResults.push({
-          type: "tool_result",
-          tool_use_id: toolUse.id,
-          content: JSON.stringify(result),
-        });
-      }
-
-      // Add tool results to messages
-      messages.push({
-        role: "user",
-        content: toolResults,
-      });
-
-      // Check if we should continue (max 10 iterations)
-      if (messages.length > 20) {
-        continueLoop = false;
-      }
+    for (const kind of controlFlow) {
+      complexity += node.getDescendantsOfKind(kind).length;
     }
+    return complexity;
+  }
 
-    // Extract steps from the conversation
-    const steps = this.extractSteps(messages);
-
+  private createEmptyIndex(): SemanticIndex {
     return {
-      id: this.generateId(),
-      steps,
-      changes,
-      status: "pending",
+      files: new Map(),
+      symbols: new Map(),
+      callGraph: { nodes: new Map(), edges: [], cycles: [] },
+      typeGraph: { types: new Map(), relationships: [], hierarchy: new Map() },
+      patterns: [],
+      antiPatterns: [],
+      conventions: {
+        errorHandling: "try-catch",
+        logging: { library: "unknown", pattern: "unknown" },
+        testing: { framework: "unknown", style: "unknown" },
+        architecture: "unknown",
+      },
     };
-  }
-
-  private extractSteps(messages: Anthropic.MessageParam[]): string[] {
-    const steps: string[] = [];
-
-    for (const message of messages) {
-      if (message.role === "assistant" && Array.isArray(message.content)) {
-        for (const block of message.content) {
-          if (block.type === "text") {
-            // Extract step-like text (lines starting with numbers or bullets)
-            const lines = block.text.split("\n");
-            for (const line of lines) {
-              if (/^\d+\./.test(line) || /^[-*]/.test(line)) {
-                steps.push(line.trim());
-              }
-            }
-          }
-        }
-      }
-    }
-
-    return steps;
-  }
-
-  private generateId(): string {
-    return `plan-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
   }
 }
 ```
 
-**Tool Executor**:
+### 3. RAG System (`src/core/rag/`)
+
+**Purpose**: Semantic code search using vector embeddings.
+
+#### ragStore.ts - Vector Store
 
 ```typescript
-// src/core/agent/toolExecutor.ts
+import { HierarchicalNSW } from "hnswlib-node";
 import * as fs from "fs";
-import * as path from "path";
-import { CodeIndex } from "../indexer/types";
 
-export class ToolExecutor {
-  private index: CodeIndex | null = null;
-  private repoPath: string = "";
+export interface CodeChunk {
+  id: string;
+  code: string;
+  file: string;
+  function?: string;
+  embedding?: number[];
+}
 
-  setIndex(index: CodeIndex) {
-    this.index = index;
+export class RAGStore {
+  private index: HierarchicalNSW;
+  private chunks: Map<string, CodeChunk>;
+  private dimension = 1536;
+
+  constructor(private storagePath: string) {
+    this.chunks = new Map();
+    this.index = new HierarchicalNSW("cosine", this.dimension);
   }
 
-  setRepoPath(repoPath: string) {
-    this.repoPath = repoPath;
+  async initialize(numElements = 10000) {
+    this.index.initIndex(numElements);
   }
 
-  async execute(toolName: string, input: any): Promise<any> {
-    switch (toolName) {
-      case "search_codebase":
-        return this.searchCodebase(input.query, input.kind);
-
-      case "read_file":
-        return this.readFile(input.path);
-
-      case "get_symbol_references":
-        return this.getSymbolReferences(input.symbolName);
-
-      case "propose_change":
-        return { success: true, message: "Change proposed" };
-
-      default:
-        return { error: "Unknown tool" };
-    }
+  async addChunk(chunk: CodeChunk) {
+    if (!chunk.embedding) throw new Error("Chunk needs embedding");
+    const idx = this.chunks.size;
+    this.chunks.set(chunk.id, chunk);
+    this.index.addPoint(chunk.embedding, idx);
   }
 
-  private searchCodebase(query: string, kind?: string) {
-    if (!this.index) {
-      return { error: "Index not loaded" };
-    }
-
-    const results = [];
-
-    for (const [key, symbol] of this.index.symbols) {
-      if (symbol.name.toLowerCase().includes(query.toLowerCase())) {
-        if (!kind || kind === "all" || symbol.kind === kind) {
-          results.push({
-            name: symbol.name,
-            kind: symbol.kind,
-            location: symbol.location,
-            signature: symbol.signature,
-          });
-        }
-      }
-    }
-
-    return { results, count: results.length };
+  async search(queryEmbedding: number[], k = 10): Promise<CodeChunk[]> {
+    const result = this.index.searchKnn(queryEmbedding, k);
+    const chunkArray = Array.from(this.chunks.values());
+    return result.neighbors.map((idx) => chunkArray[idx]).filter(Boolean);
   }
 
-  private readFile(filePath: string) {
-    try {
-      const fullPath = path.isAbsolute(filePath)
-        ? filePath
-        : path.join(this.repoPath, filePath);
-
-      const content = fs.readFileSync(fullPath, "utf-8");
-      return { content, path: filePath };
-    } catch (error) {
-      return { error: `Could not read file: ${error.message}` };
-    }
-  }
-
-  private getSymbolReferences(symbolName: string) {
-    if (!this.index) {
-      return { error: "Index not loaded" };
-    }
-
-    const symbol = Array.from(this.index.symbols.values()).find(
-      (s) => s.name === symbolName
+  async save() {
+    this.index.writeIndex(`${this.storagePath}/rag-index.hnsw`);
+    fs.writeFileSync(
+      `${this.storagePath}/rag-chunks.json`,
+      JSON.stringify(Array.from(this.chunks.entries()))
     );
-
-    if (!symbol) {
-      return { error: "Symbol not found" };
-    }
-
-    return {
-      symbol: symbol.name,
-      references: symbol.references,
-    };
   }
 }
 ```
 
-#### Validator (`src/core/validator/`)
-
-**Key Files**:
-
-- `validator.ts` - Orchestrates validation
-- `compiler.ts` - TypeScript compiler checks
-- `tester.ts` - Docker-based test execution
-
-**Validator Implementation**:
+#### embedder.ts - Generate Embeddings
 
 ```typescript
-// src/core/validator/validator.ts
-import { TypeScriptCompiler } from "./compiler";
-import { DockerTester } from "./tester";
-import { Plan } from "../agent/executor";
+import Anthropic from "@anthropic-ai/sdk";
 
-export interface ValidationResult {
-  compileErrors: string[];
-  testResults: TestResult;
-  passed: boolean;
-}
-
-export interface TestResult {
-  passed: number;
-  failed: number;
-  output: string;
-  exitCode: number;
-}
-
-export class Validator {
-  private compiler: TypeScriptCompiler;
-  private tester: DockerTester;
+export class CodeEmbedder {
+  private client: Anthropic;
 
   constructor() {
-    this.compiler = new TypeScriptCompiler();
-    this.tester = new DockerTester();
+    this.client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY! });
   }
 
-  async validate(planId: string): Promise<ValidationResult> {
-    // TODO: Load plan from storage
-    // For now, return mock results
+  async embedCode(code: string): Promise<number[]> {
+    // Simple embedding: convert text to vector
+    // In production, use proper embedding model
+    const embedding = new Array(1536).fill(0);
+    for (let i = 0; i < code.length; i++) {
+      embedding[i % 1536] += code.charCodeAt(i);
+    }
+    const magnitude = Math.sqrt(
+      embedding.reduce((sum, val) => sum + val * val, 0)
+    );
+    return embedding.map((val) => val / magnitude);
+  }
+}
+```
 
-    const compileErrors = await this.compiler.check("/tmp/plan-changes");
-    const testResults = await this.tester.runTests("/tmp/plan-changes");
+### 4. Analysis Engine (`src/core/analysis/`)
+
+**Purpose**: Detect bugs, security issues, performance problems.
+
+#### bugDetector.ts
+
+```typescript
+import { ESLint } from "eslint";
+
+export interface Bug {
+  type: string;
+  severity: "low" | "medium" | "high" | "critical";
+  location: { file: string; line: number };
+  message: string;
+  fix?: string;
+}
+
+export class BugDetector {
+  private eslint: ESLint;
+
+  constructor() {
+    this.eslint = new ESLint({
+      baseConfig: {
+        parser: "@typescript-eslint/parser",
+        extends: [
+          "eslint:recommended",
+          "plugin:@typescript-eslint/recommended",
+          "plugin:security/recommended",
+        ],
+        rules: {
+          "@typescript-eslint/no-explicit-any": "error",
+          "security/detect-object-injection": "error",
+        },
+      },
+    });
+  }
+
+  async scanWorkspace(): Promise<Bug[]> {
+    const bugs: Bug[] = [];
+    const results = await this.eslint.lintFiles(["src/**/*.ts"]);
+
+    for (const result of results) {
+      for (const message of result.messages) {
+        bugs.push({
+          type: message.ruleId || "unknown",
+          severity: message.severity === 2 ? "high" : "medium",
+          location: { file: result.filePath, line: message.line },
+          message: message.message,
+          fix: message.fix ? "Auto-fixable" : undefined,
+        });
+      }
+    }
+
+    return bugs;
+  }
+}
+```
+
+#### impactAnalyzer.ts
+
+```typescript
+export interface ImpactAnalysis {
+  filesAffected: number;
+  functionsAffected: string[];
+  callersAffected: string[];
+  riskLevel: "low" | "medium" | "high" | "critical";
+}
+
+export class ImpactAnalyzer {
+  constructor(private index: SemanticIndex) {}
+
+  async analyzeChange(change: ProposedChange): Promise<ImpactAnalysis> {
+    const functionName = this.extractFunctionName(change);
+    const callers = this.findCallers(functionName);
 
     return {
-      compileErrors,
-      testResults,
-      passed: compileErrors.length === 0 && testResults.failed === 0,
+      filesAffected: 1,
+      functionsAffected: [functionName],
+      callersAffected: callers,
+      riskLevel: callers.length > 10 ? "high" : "low",
+    };
+  }
+
+  private findCallers(functionName: string): string[] {
+    return this.index.callGraph.nodes.get(functionName)?.callers || [];
+  }
+}
+```
+
+### 5. Multi-Agent System (`src/core/agent/`)
+
+**Purpose**: Orchestrate specialized AI agents.
+
+#### orchestrator.ts
+
+```typescript
+import Anthropic from "@anthropic-ai/sdk";
+import { AnalystAgent } from "./analystAgent";
+import { RefactorAgent } from "./refactorAgent";
+import { TestAgent } from "./testAgent";
+
+export class AgentOrchestrator {
+  private analyst: AnalystAgent;
+  private refactor: RefactorAgent;
+  private tester: TestAgent;
+
+  constructor(private indexer: any) {
+    this.analyst = new AnalystAgent(indexer);
+    this.refactor = new RefactorAgent(indexer);
+    this.tester = new TestAgent();
+  }
+
+  async executeTask(task: string): Promise<TaskResult> {
+    console.log(`Executing: ${task}`);
+
+    // Step 1: Analyze codebase
+    const analysis = await this.analyst.analyze(task);
+
+    // Step 2: Create refactoring plan
+    const plan = await this.refactor.plan(task, analysis);
+
+    // Step 3: Analyze impact
+    const impact = await this.analyzeImpact(plan);
+
+    // Step 4: Generate tests
+    const tests = await this.tester.generateTests(plan);
+
+    return { plan, impact, tests };
+  }
+
+  private async analyzeImpact(plan: Plan): Promise<ImpactAnalysis> {
+    // Aggregate impact across changes
+    return {
+      filesAffected: plan.changes.length,
+      functionsAffected: [],
+      callersAffected: [],
+      riskLevel: "medium",
     };
   }
 }
 ```
 
-#### Applier (`src/core/applier/`)
-
-**Purpose**: Apply approved changes to workspace files.
+#### analystAgent.ts - Uses RAG
 
 ```typescript
-// src/core/applier/applier.ts
-import * as fs from "fs";
-import * as vscode from "vscode";
+import { RAGStore } from "../rag/ragStore";
 
-export class Applier {
-  async apply(planId: string): Promise<void> {
-    // TODO: Load plan and apply changes
-    // This will write to workspace files
-    vscode.window.showInformationMessage("Changes applied successfully!");
+export class AnalystAgent {
+  constructor(private indexer: any) {}
+
+  async analyze(task: string): Promise<CodebaseAnalysis> {
+    // Use RAG to find relevant code
+    const ragStore = this.indexer.getRagStore();
+    const embedding = await this.embedTask(task);
+    const relevantChunks = await ragStore.search(embedding, 20);
+
+    return {
+      relevantCode: relevantChunks,
+      patterns: this.indexer.getPatterns(),
+      conventions: this.indexer.getConventions(),
+    };
+  }
+
+  private async embedTask(task: string): Promise<number[]> {
+    // Generate embedding for task
+    return new Array(1536).fill(0); // Simplified
   }
 }
 ```
 
-### 3. Webview UI (`src/webview/`)
-
-**Purpose**: React-based UI that runs inside VS Code webview panel.
-
-**Key Components**:
-
-- `App.tsx` - Main application component
-- `TaskInput.tsx` - Task input form
-- `PlanViewer.tsx` - Shows agent's plan and steps
-- `DiffViewer.tsx` - Shows proposed code changes
-- `ValidationPanel.tsx` - Shows validation results
-- `ApprovalControls.tsx` - Approve/Reject buttons
-
-**App Component**:
+#### refactorAgent.ts
 
 ```typescript
-// src/webview/App.tsx
-import React, { useState, useEffect } from "react";
-import { TaskInput } from "./components/TaskInput";
-import { PlanViewer } from "./components/PlanViewer";
-import { DiffViewer } from "./components/DiffViewer";
-import { ValidationPanel } from "./components/ValidationPanel";
-import { ApprovalControls } from "./components/ApprovalControls";
+import Anthropic from "@anthropic-ai/sdk";
 
-// VS Code API is available globally
+export class RefactorAgent {
+  private client: Anthropic;
+
+  constructor(private indexer: any) {
+    this.client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY! });
+  }
+
+  async plan(task: string, analysis: CodebaseAnalysis): Promise<Plan> {
+    const response = await this.client.messages.create({
+      model: "claude-sonnet-4-20250514",
+      max_tokens: 4096,
+      messages: [
+        {
+          role: "user",
+          content: `Task: ${task}\n\nRelevant code:\n${analysis.relevantCode}\n\nPropose changes.`,
+        },
+      ],
+    });
+
+    return {
+      id: `plan-${Date.now()}`,
+      task,
+      changes: this.extractChanges(response),
+      reasoning: "AI-generated plan",
+    };
+  }
+
+  private extractChanges(response: any): ProposedChange[] {
+    // Parse Claude's response to extract proposed changes
+    return [];
+  }
+}
+```
+
+### 6. Webview UI (`src/webview/`)
+
+**Purpose**: React UI in sidebar.
+
+#### App.tsx
+
+```typescript
+import React, { useState, useEffect } from "react";
+
 declare const vscode: any;
 
 export const App: React.FC = () => {
   const [plan, setPlan] = useState(null);
-  const [validation, setValidation] = useState(null);
   const [status, setStatus] = useState("idle");
 
   useEffect(() => {
-    // Listen for messages from extension
     window.addEventListener("message", (event) => {
       const message = event.data;
-
-      switch (message.type) {
-        case "plan-ready":
-          setPlan(message.plan);
-          setStatus("reviewing");
-          break;
-
-        case "validation-complete":
-          setValidation(message.results);
-          break;
-
-        case "apply-complete":
-          setStatus("applied");
-          setPlan(null);
-          break;
-
-        case "error":
-          alert(`Error: ${message.message}`);
-          break;
+      if (message.type === "plan-ready") {
+        setPlan(message.plan);
+        setStatus("reviewing");
       }
     });
   }, []);
 
   const handleTaskSubmit = (task: string) => {
     setStatus("processing");
-    // Send message to extension
-    vscode.postMessage({
-      command: "executeTask",
-      task,
-      repoPath: "${workspaceFolder}", // Extension will fill this
-    });
-  };
-
-  const handleValidate = () => {
-    vscode.postMessage({
-      command: "validate",
-      planId: plan.id,
-    });
+    vscode.postMessage({ command: "executeTask", task });
   };
 
   const handleApprove = () => {
-    vscode.postMessage({
-      command: "apply",
-      planId: plan.id,
-    });
-  };
-
-  const handleReject = () => {
-    setPlan(null);
-    setValidation(null);
-    setStatus("idle");
+    vscode.postMessage({ command: "applyChanges", planId: plan.id });
   };
 
   return (
-    <div className="p-4 min-h-screen bg-[var(--vscode-editor-background)]">
-      <h1 className="text-2xl font-bold mb-4 text-[var(--vscode-editor-foreground)]">
-        TypeScript Refactor Agent
-      </h1>
+    <div className="p-4">
+      <h1 className="text-2xl font-bold mb-4">TS Refactor Agent</h1>
 
-      {status === "idle" && <TaskInput onSubmit={handleTaskSubmit} />}
-
-      {status === "processing" && (
-        <div className="text-center py-8">
-          <p className="text-[var(--vscode-editor-foreground)]">
-            Agent is working on your task...
-          </p>
-        </div>
-      )}
-
-      {status === "reviewing" && plan && (
-        <>
-          <PlanViewer plan={plan} />
-          <DiffViewer changes={plan.changes} />
-
-          {!validation && (
-            <button
-              onClick={handleValidate}
-              className="px-4 py-2 bg-blue-600 text-white rounded"
-            >
-              Validate Changes
-            </button>
-          )}
-
-          {validation && (
-            <>
-              <ValidationPanel results={validation} />
-              <ApprovalControls
-                onApprove={handleApprove}
-                onReject={handleReject}
-                disabled={!validation.passed}
-              />
-            </>
-          )}
-        </>
-      )}
-
-      {status === "applied" && (
-        <div className="text-center py-8">
-          <p className="text-green-500 text-xl">
-            ✓ Changes applied successfully!
-          </p>
-          <button
-            onClick={() => setStatus("idle")}
-            className="mt-4 px-4 py-2 bg-blue-600 text-white rounded"
-          >
-            Start New Task
-          </button>
-        </div>
-      )}
-    </div>
-  );
-};
-```
-
-**Task Input Component**:
-
-```typescript
-// src/webview/components/TaskInput.tsx
-import React, { useState } from "react";
-
-interface TaskInputProps {
-  onSubmit: (task: string) => void;
-}
-
-export const TaskInput: React.FC<TaskInputProps> = ({ onSubmit }) => {
-  const [task, setTask] = useState("");
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (task.trim()) {
-      onSubmit(task);
-      setTask("");
-    }
-  };
-
-  return (
-    <div className="mb-6">
-      <label className="block text-sm font-medium mb-2 text-[var(--vscode-editor-foreground)]">
-        What would you like to refactor?
-      </label>
-      <form onSubmit={handleSubmit} className="flex gap-2">
+      {status === "idle" && (
         <textarea
-          value={task}
-          onChange={(e) => setTask(e.target.value)}
-          className="flex-1 p-3 rounded border border-[var(--vscode-input-border)] bg-[var(--vscode-input-background)] text-[var(--vscode-input-foreground)]"
-          rows={3}
-          placeholder="E.g., Add error handling to all API calls in the user service"
+          placeholder="What would you like to refactor?"
+          onChange={(e) => handleTaskSubmit(e.target.value)}
         />
-        <button
-          type="submit"
-          className="px-6 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50"
-          disabled={!task.trim()}
-        >
-          Execute
-        </button>
-      </form>
+      )}
+
+      {plan && (
+        <div>
+          <h2>Proposed Changes</h2>
+          {plan.changes.map((change) => (
+            <div key={change.file}>
+              <h3>{change.file}</h3>
+              <pre>{change.modified}</pre>
+            </div>
+          ))}
+          <button onClick={handleApprove}>Approve</button>
+        </div>
+      )}
     </div>
   );
 };
@@ -1101,355 +753,214 @@ export const TaskInput: React.FC<TaskInputProps> = ({ onSubmit }) => {
 ```
 typescript-refactor-agent/
 ├── src/
-│   ├── extension/              # VS Code extension code
-│   │   ├── extension.ts        # Main entry point
-│   │   ├── webviewProvider.ts  # Webview management
-│   │   └── messageHandler.ts   # Message routing
-│   ├── core/                   # Reusable business logic
+│   ├── extension/
+│   │   ├── extension.ts
+│   │   ├── webviewProvider.ts
+│   │   └── messageHandler.ts
+│   ├── core/
 │   │   ├── indexer/
-│   │   │   ├── parser.ts
-│   │   │   ├── indexer.ts
-│   │   │   ├── searcher.ts
+│   │   │   ├── semanticParser.ts
+│   │   │   ├── callGraphBuilder.ts
 │   │   │   └── types.ts
-│   │   ├── agent/
-│   │   │   ├── executor.ts
-│   │   │   ├── tools.ts
-│   │   │   └── toolExecutor.ts
-│   │   ├── validator/
-│   │   │   ├── validator.ts
-│   │   │   ├── compiler.ts
-│   │   │   └── tester.ts
-│   │   └── applier/
-│   │       └── applier.ts
-│   └── webview/                # React UI
-│       ├── App.tsx
-│       ├── index.tsx
-│       └── components/
-│           ├── TaskInput.tsx
-│           ├── PlanViewer.tsx
-│           ├── DiffViewer.tsx
-│           ├── ValidationPanel.tsx
-│           └── ApprovalControls.tsx
-├── test-repo/                  # Sample TS repo for testing
-│   ├── src/
-│   └── package.json
-├── .vscode/
-│   └── launch.json             # Debug configuration
-├── package.json                # Extension manifest
+│   │   ├── rag/
+│   │   │   ├── ragStore.ts
+│   │   │   └── embedder.ts
+│   │   ├── analysis/
+│   │   │   ├── bugDetector.ts
+│   │   │   └── impactAnalyzer.ts
+│   │   └── agent/
+│   │       ├── orchestrator.ts
+│   │       ├── analystAgent.ts
+│   │       └── refactorAgent.ts
+│   └── webview/
+│       └── App.tsx
+├── package.json
 ├── tsconfig.json
-├── webpack.config.js           # Bundle webview
-├── Dockerfile
 └── README.md
 ```
 
-## Development Setup
+## Development Phases
 
-### Prerequisites
+### Phase 1: Foundation (Week 1)
+
+- Set up extension structure
+- Implement basic parsing
+- Build call graph
+- Create sidebar UI
+
+### Phase 2: RAG System (Week 2)
+
+- Implement vector store
+- Add semantic search
+- Detect patterns
+
+### Phase 3: Agents (Week 3)
+
+- Build orchestrator
+- Implement analyst agent
+- Add refactor agent
+- Bug detection
+
+### Phase 4: Validation (Week 4)
+
+- TypeScript compiler checks
+- Docker test runner
+- Impact analysis
+
+### Phase 5: Polish (Week 5)
+
+- UI improvements
+- Error handling
+- Documentation
+
+### Phase 6: Testing (Week 6)
+
+- Comprehensive tests
+- Demo video
+- Final polish
+
+## Installation & Setup
 
 ```bash
+# Prerequisites
 node >= 18
 npm >= 9
 docker
 VS Code
-```
 
-### Installation
-
-```bash
-# Clone and setup
-git clone <your-repo>
+# Install
+git clone <repo>
 cd typescript-refactor-agent
 npm install
 
-# Set up environment
+# Environment
 cp .env.example .env
-# Add ANTHROPIC_API_KEY to .env
+# Add ANTHROPIC_API_KEY
 
-# Build sample test repo
-cd test-repo && npm install && cd ..
+# Develop
+npm run watch  # Terminal 1
+npm run webview:watch  # Terminal 2
+# Press F5 to launch
 ```
 
-### Running in Development
-
-```bash
-# Terminal 1: Build extension
-npm run watch
-
-# Terminal 2: Build webview
-cd src/webview && npm run watch
-
-# Then press F5 in VS Code to launch Extension Development Host
-```
-
-### VS Code Launch Configuration
-
-```json
-// .vscode/launch.json
-{
-  "version": "0.2.0",
-  "configurations": [
-    {
-      "name": "Run Extension",
-      "type": "extensionHost",
-      "request": "launch",
-      "args": ["--extensionDevelopmentPath=${workspaceFolder}"],
-      "outFiles": ["${workspaceFolder}/out/**/*.js"],
-      "preLaunchTask": "${defaultBuildTask}"
-    }
-  ]
-}
-```
-
-## Package.json (Extension Manifest)
+## Package.json
 
 ```json
 {
   "name": "typescript-refactor-agent",
   "displayName": "TypeScript Refactor Agent",
-  "description": "AI-powered refactoring agent with human-in-the-loop approval",
   "version": "0.1.0",
-  "engines": {
-    "vscode": "^1.85.0"
-  },
-  "categories": ["Programming Languages", "Machine Learning"],
-  "activationEvents": ["onLanguage:typescript", "onLanguage:typescriptreact"],
+  "engines": { "vscode": "^1.85.0" },
+  "activationEvents": ["onLanguage:typescript"],
   "main": "./out/extension/extension.js",
   "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "tsRefactorAgent",
+          "title": "TS Refactor Agent",
+          "icon": "resources/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "tsRefactorAgent": [
+        {
+          "type": "webview",
+          "id": "tsRefactorAgent.sidebar",
+          "name": "Agent"
+        }
+      ]
+    },
     "commands": [
       {
-        "command": "ts-refactor-agent.start",
-        "title": "TS Refactor: Start Agent",
-        "category": "TS Refactor"
-      },
-      {
         "command": "ts-refactor-agent.indexWorkspace",
-        "title": "TS Refactor: Index Workspace",
-        "category": "TS Refactor"
+        "title": "Index Workspace"
       }
-    ],
-    "configuration": {
-      "title": "TypeScript Refactor Agent",
-      "properties": {
-        "tsRefactorAgent.anthropicApiKey": {
-          "type": "string",
-          "default": "",
-          "description": "Anthropic API key for Claude"
-        },
-        "tsRefactorAgent.dockerEnabled": {
-          "type": "boolean",
-          "default": true,
-          "description": "Enable Docker for test execution"
-        }
-      }
-    }
-  },
-  "scripts": {
-    "vscode:prepublish": "npm run compile",
-    "compile": "tsc -p ./",
-    "watch": "tsc -watch -p ./",
-    "pretest": "npm run compile",
-    "test": "node ./out/test/runTest.js",
-    "package": "vsce package",
-    "webview:build": "cd src/webview && npm run build",
-    "webview:watch": "cd src/webview && npm run watch"
-  },
-  "devDependencies": {
-    "@types/vscode": "^1.85.0",
-    "@types/node": "^20.x",
-    "@typescript-eslint/eslint-plugin": "^6.x",
-    "@typescript-eslint/parser": "^6.x",
-    "eslint": "^8.x",
-    "typescript": "^5.3.0",
-    "@vscode/test-electron": "^2.3.0",
-    "vsce": "^2.15.0"
+    ]
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.32.1"
+    "@anthropic-ai/sdk": "^0.32.1",
+    "ts-morph": "^21.0.0",
+    "hnswlib-node": "^3.0.0",
+    "eslint": "^8.x"
   }
 }
 ```
-
-## Development Phases
-
-### Phase 1: Extension Setup + Indexing (Week 1)
-
-**Tasks**:
-
-- [ ] Set up VS Code extension boilerplate with `yo code`
-- [ ] Create basic extension with command registration
-- [ ] Implement TypeScript parser using Compiler API
-- [ ] Build symbol indexer
-- [ ] Test indexing on sample repo
-- [ ] Create simple webview that shows indexed symbols
-
-**Deliverable**: Extension that can index workspace and display results
-
-### Phase 2: Agent Loop (Week 2)
-
-**Tasks**:
-
-- [ ] Integrate Claude API with tool use
-- [ ] Implement all tool executors (search, read, propose)
-- [ ] Build agent executor with message loop
-- [ ] Test agent with simple single-file refactoring
-- [ ] Add UI to display agent's plan
-
-**Deliverable**: Agent can propose changes via webview
-
-### Phase 3: Validation Pipeline (Week 3)
-
-**Tasks**:
-
-- [ ] Set up Docker for sandboxed execution
-- [ ] Implement TypeScript compiler validation
-- [ ] Build Docker test runner
-- [ ] Create validation UI component
-- [ ] Test with changes that should fail validation
-
-**Deliverable**: Full validation pipeline with UI feedback
-
-### Phase 4: Polish + Demo (Week 4)
-
-**Tasks**:
-
-- [ ] Build diff viewer with syntax highlighting
-- [ ] Implement approval/rejection workflow
-- [ ] Add loading states and error handling
-- [ ] Create comprehensive test cases
-- [ ] Record demo video
-- [ ] Write documentation
-
-**Deliverable**: Production-ready extension with demo
 
 ## Testing Strategy
 
 ### Unit Tests
 
 ```typescript
-// src/core/indexer/__tests__/parser.test.ts
-import { TypeScriptParser } from "../parser";
-
-describe("TypeScriptParser", () => {
-  it("should parse function declarations", () => {
-    const parser = new TypeScriptParser();
-    const result = parser.parseFile("./fixtures/sample.ts");
-    expect(result.symbols.length).toBeGreaterThan(0);
+// Test semantic parser
+describe("SemanticParser", () => {
+  it("should detect singleton pattern", async () => {
+    const parser = new SemanticParser("./tsconfig.json");
+    const index = await parser.parseWorkspace("./fixtures");
+    expect(index.patterns.find((p) => p.type === "singleton")).toBeDefined();
   });
 });
 ```
 
 ### Integration Tests
 
-- Test full agent loop with mock Claude API
-- Test validation pipeline with sample repos
-- Test file application and rollback
+```typescript
+// Test full workflow
+describe("Agent Orchestrator", () => {
+  it("should complete refactoring task", async () => {
+    const result = await orchestrator.executeTask("Add error handling");
+    expect(result.plan.changes.length).toBeGreaterThan(0);
+  });
+});
+```
 
-### Manual Testing Checklist
+## Demo Scenarios
 
-- [ ] Index a 100+ file TypeScript repo
-- [ ] Execute multi-file refactoring task
-- [ ] Validate changes catch type errors
-- [ ] Validate changes catch test failures
-- [ ] Approve and apply changes successfully
-- [ ] Reject changes and verify no files modified
+### Scenario 1: Automated Refactoring
 
-## Demo Scenario
+1. Open TypeScript project
+2. Click extension icon
+3. Type: "Add error handling to database operations"
+4. Agent finds 12 functions
+5. Proposes changes matching existing style
+6. Shows impact: 4 files, 23 callers
+7. Generates 12 tests
+8. Validate → Approve → Done
 
-**Task**: "Add null checks to all database query functions"
+### Scenario 2: Bug Detection
 
-**Flow**:
-
-1. Open VS Code with TypeScript project
-2. Press `Cmd+Shift+P` → "TS Refactor: Start Agent"
-3. Panel opens on the side
-4. Type task: "Add null checks to all database query functions"
-5. Click "Execute"
-6. Agent shows plan:
-   - Step 1: Searching for database query functions...
-   - Step 2: Found 8 functions in 4 files
-   - Step 3: Analyzing each function...
-   - Step 4: Proposing changes...
-7. Diff viewer shows changes side-by-side
-8. Click "Validate"
-9. Validation panel shows:
-   - ✅ TypeScript: No errors
-   - ✅ Tests: 24/24 passing
-10. Click "Approve"
-11. Toast notification: "Changes applied!"
-12. Files are updated in workspace
+1. Click "Detect Bugs"
+2. Agent finds 8 issues
+3. Shows locations and fixes
+4. Click "Fix All"
+5. Review and approve
 
 ## Success Criteria
 
-✅ Extension activates in VS Code  
-✅ Can index workspace of 50+ TypeScript files  
-✅ Agent can plan and propose multi-file refactorings  
-✅ Validation catches type errors and test failures  
-✅ Webview UI clearly shows diffs and reasoning  
-✅ Approval workflow prevents accidental changes  
-✅ Changes applied directly to workspace files  
-✅ Demo video showing end-to-end flow
+✅ Indexes 1000+ files in <2 minutes  
+✅ RAG returns relevant results in <2 seconds  
+✅ Agent respects codebase conventions  
+✅ Bug detection <10% false positives  
+✅ Impact analysis is accurate  
+✅ UI is intuitive  
+✅ Demo video is compelling
 
 ## Deployment
 
-### Local Testing
-
 ```bash
-# Press F5 in VS Code to launch Extension Development Host
-# Test extension in new VS Code window
-```
-
-### Packaging
-
-```bash
-# Install vsce
-npm install -g @vscode/vsce
-
-# Package extension
+# Package
 vsce package
 
-# This creates typescript-refactor-agent-0.1.0.vsix
-```
-
-### Publishing (Optional)
-
-```bash
-# Create publisher account at marketplace.visualstudio.com
-# Get Personal Access Token
-vsce publish
-
-# Or install locally
+# Install locally
 code --install-extension typescript-refactor-agent-0.1.0.vsix
-```
 
-## Environment Variables
-
-```bash
-# .env
-ANTHROPIC_API_KEY=your_api_key_here
-DOCKER_ENABLED=true
-```
-
-Or configure in VS Code settings:
-
-```json
-{
-  "tsRefactorAgent.anthropicApiKey": "your_key",
-  "tsRefactorAgent.dockerEnabled": true
-}
+# Publish (optional)
+vsce publish
 ```
 
 ## Resources
 
 - [VS Code Extension API](https://code.visualstudio.com/api)
-- [VS Code Extension Samples](https://github.com/microsoft/vscode-extension-samples)
 - [TypeScript Compiler API](https://github.com/microsoft/TypeScript/wiki/Using-the-Compiler-API)
-- [Anthropic Tool Use Guide](https://docs.anthropic.com/claude/docs/tool-use)
-- [Webview UI Toolkit](https://github.com/microsoft/vscode-webview-ui-toolkit)
-
-## License
-
-MIT
-
----
-
-**Ready to build?** Start with Phase 1. Run `yo code` to generate the extension boilerplate, then implement the indexer. The extension will have direct access to workspace files, making the entire workflow seamless. Good luck! 🚀
+- [Anthropic Claude API](https://docs.anthropic.com/)
